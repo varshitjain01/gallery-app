@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌥️ Cloud Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --glass-bg: rgba(255,255,255,0.1);
+      --glass-border: rgba(255,255,255,0.2);
+      --text-primary: #fff;
+      --shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    [data-theme="dark"] {
+      --bg-primary: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      --glass-bg: rgba(0,0,0,0.3);
+      --glass-border: rgba(255,255,255,0.1);
+      --text-primary: #e0e0e0;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+    .header {
+      text-align: center; margin-bottom: 30px;
+      backdrop-filter: blur(10px);
+    }
+    .header h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 700; margin-bottom: 10px;
+      background: linear-gradient(45deg, #fff, #f0f0f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .theme-toggle { 
+      background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 50px; padding: 10px 20px; 
+      color: var(--text-primary); cursor: pointer; backdrop-filter: blur(10px); transition: all 0.3s;
+    }
+    .theme-toggle:hover { transform: scale(1.05); }
+    .upload-section {
+      background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px; padding: 30px;
+      max-width: 600px; margin: 0 auto 40px; backdrop-filter: blur(20px); box-shadow: var(--shadow);
+    }
+    .file-input { 
+      display: none; 
+    }
+    .upload-btn {
+      background: linear-gradient(45deg, #ff6b6b, #feca57); border: none; border-radius: 50px; padding: 15px 40px;
+      font-size: 1.1rem; font-weight: 600; color: white; cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+    }
+    .upload-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255,107,107,0.6); }
+    .upload-label {
+      display: inline-block; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 15px 30px;
+      border-radius: 50px; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(10px);
+    }
+    .upload-label:hover { transform: scale(1.02); }
+    .gallery {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px;
+      max-width: 1400px; margin: 0 auto;
+    }
+    .gallery-item {
+      position: relative; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); height: 250px;
+    }
+    .gallery-item img {
+      width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease;
+    }
+    .gallery-item:hover {
+      transform: scale(1.05) translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .gallery-item:hover img { transform: scale(1.1); }
+    .gallery-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      padding: 20px; color: white; transform: translateY(100%); transition: transform 0.3s;
+    }
+    .gallery-item:hover .gallery-overlay { transform: translateY(0); }
+    @media (max-width: 768px) {
+      .gallery { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+      .upload-section { padding: 20px; }
+    }
+    .status { text-align: center; margin: 20px 0; font-style: italic; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><i class="fas fa-cloud"></i> Cloud Gallery</h1>
+    <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i> Dark Mode</button>
+  </div>
+  
+  <div class="upload-section">
+    <input type="file" id="fileInput" class="file-input" accept="image/*">
+    <label for="fileInput" class="upload-label">
+      <i class="fas fa-cloud-upload-alt fa-2x"></i> Choose Image
+    </label>
+    <button class="upload-btn" onclick="uploadImage()">
+      <i class="fas fa-rocket"></i> Upload to Cloud
+    </button>
+    <div id="status" class="status"></div>
+  </div>
+  
+  <div id="gallery" class="gallery"></div>
+
+  <script>
+    const status = document.getElementById('status');
+    const gallery = document.getElementById('gallery');
+    const fileInput = document.getElementById('fileInput');
+    const toggleBtn = document.querySelector('.theme-toggle');
+
+    async function loadGallery() {
+      try {
+        const res = await fetch('/images');
+        const images = await res.json();
+        gallery.innerHTML = images.map(url => `
+          <div class="gallery-item">
+            <img src="${url}" alt="Cloud image" loading="lazy" onclick="window.open('${url}')">
+            <div class="gallery-overlay">
+              <i class="fas fa-expand-arrows-alt"></i> Click to enlarge
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        status.textContent = 'Load error: ' + err.message;
+      }
+    }
+
+    async function uploadImage() {
+      const file = fileInput.files[0];
+      if (!file) return status.textContent = 'Choose image first!';
+
+      status.textContent = 'Uploading...';
+      const formData = new FormData();
+      formData.append('image', file);
+
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        status.textContent = `✅ Uploaded: ${data.url.slice(-30)}`;
+        fileInput.value = '';
+        loadGallery();
+      } catch (err) {
+        status.textContent = '❌ Upload failed: ' + err.message;
+      }
+    }
+
+    function toggleTheme() {
+      document.body.dataset.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      toggleBtn.innerHTML = document.body.dataset.theme === 'dark' ? '<i class="fas fa-sun"></i> Light Mode' : '<i class="fas fa-moon"></i> Dark Mode';
+    }
+
+    // Init
+    loadGallery();
+    setInterval(loadGallery, 3000);
+    fileInput.addEventListener('change', () => status.textContent = `${fileInput.files[0]?.name || ''}`);
+  </script>
+</body>
+</html>
